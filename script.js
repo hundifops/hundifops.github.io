@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", async () => {
 
     // ==================================
@@ -21,7 +20,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     filterButtons.forEach(button => {
         button.addEventListener("click", () => {
-
             const filter = button.dataset.filter;
 
             filterButtons.forEach(item => {
@@ -31,27 +29,27 @@ document.addEventListener("DOMContentLoaded", async () => {
             button.classList.add("active");
 
             gameCards.forEach(card => {
-
-                const platforms = card.dataset.platform.split(" ");
+                const platforms = (card.dataset.platform || "")
+                    .toLowerCase()
+                    .split(/\s+/)
+                    .filter(Boolean);
 
                 const visible =
                     filter === "all" || platforms.includes(filter);
 
                 card.classList.toggle("hidden", !visible);
-
             });
         });
     });
 
 
     // ==================================
-    // LOAD GAME RANKINGS FROM JSON
+    // LOAD GAME DATA FROM JSON
     // ==================================
 
     let gameRankings = {};
 
     try {
-
         const response = await fetch("./games.json");
 
         if (!response.ok) {
@@ -59,15 +57,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         gameRankings = await response.json();
-
-        console.log("Game rankings loaded:", gameRankings);
+        console.log("Game data loaded:", gameRankings);
 
     } catch (error) {
-
         console.error("Could not load games.json:", error);
-
         gameRankings = {};
-
     }
 
 
@@ -94,7 +88,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const defaultRanking = {
         tier: "Unranked",
-
         ratings: {
             Gameplay: 0,
             Story: 0,
@@ -102,7 +95,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             Soundtrack: 0,
             Replayability: 0
         },
-
         review: "I haven't written a review for this game yet."
     };
 
@@ -112,8 +104,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     // ==================================
 
     function createRadarChart(ratings) {
+        if (!radarChart) return;
 
         const categories = Object.keys(ratings);
+
+        if (categories.length === 0) {
+            radarChart.innerHTML = "";
+            return;
+        }
+
         const values = Object.values(ratings).map(value => {
             const number = Number(value);
 
@@ -125,145 +124,80 @@ document.addEventListener("DOMContentLoaded", async () => {
         const centerX = 150;
         const centerY = 130;
         const radius = 82;
-
         const angleStep = (Math.PI * 2) / categories.length;
+        const svgNamespace = "http://www.w3.org/2000/svg";
 
         radarChart.innerHTML = "";
 
         // Create chart grid
-
         for (let level = 2; level <= 10; level += 2) {
-
             const points = categories.map((category, index) => {
-
                 const angle = angleStep * index - Math.PI / 2;
                 const distance = (radius * level) / 10;
-
                 const x = centerX + Math.cos(angle) * distance;
                 const y = centerY + Math.sin(angle) * distance;
 
                 return `${x},${y}`;
-
             }).join(" ");
 
-            const grid = document.createElementNS(
-                "http://www.w3.org/2000/svg",
-                "polygon"
-            );
-
+            const grid = document.createElementNS(svgNamespace, "polygon");
             grid.setAttribute("points", points);
             grid.setAttribute("class", "radar-grid");
-
             radarChart.appendChild(grid);
         }
 
-
-        // Create chart axes
-
+        // Create chart axes and category labels
         categories.forEach((category, index) => {
-
             const angle = angleStep * index - Math.PI / 2;
-
             const x = centerX + Math.cos(angle) * radius;
             const y = centerY + Math.sin(angle) * radius;
 
-            const axis = document.createElementNS(
-                "http://www.w3.org/2000/svg",
-                "line"
-            );
-
+            const axis = document.createElementNS(svgNamespace, "line");
             axis.setAttribute("x1", centerX);
             axis.setAttribute("y1", centerY);
             axis.setAttribute("x2", x);
             axis.setAttribute("y2", y);
             axis.setAttribute("class", "radar-axis");
-
             radarChart.appendChild(axis);
 
-
-            // Category labels
-
             const labelRadius = radius + 25;
-
-            const label = document.createElementNS(
-                "http://www.w3.org/2000/svg",
-                "text"
-            );
-
-            label.setAttribute(
-                "x",
-                centerX + Math.cos(angle) * labelRadius
-            );
-
-            label.setAttribute(
-                "y",
-                centerY + Math.sin(angle) * labelRadius
-            );
-
+            const label = document.createElementNS(svgNamespace, "text");
+            label.setAttribute("x", centerX + Math.cos(angle) * labelRadius);
+            label.setAttribute("y", centerY + Math.sin(angle) * labelRadius);
             label.setAttribute("class", "radar-label");
             label.setAttribute("text-anchor", "middle");
             label.setAttribute("dominant-baseline", "middle");
             label.textContent = category;
-
             radarChart.appendChild(label);
-
         });
 
-
         // Create rating polygon
-
         const points = values.map((value, index) => {
-
             const angle = angleStep * index - Math.PI / 2;
             const distance = (radius * value) / 10;
-
             const x = centerX + Math.cos(angle) * distance;
             const y = centerY + Math.sin(angle) * distance;
 
             return `${x},${y}`;
-
         }).join(" ");
 
-        const area = document.createElementNS(
-            "http://www.w3.org/2000/svg",
-            "polygon"
-        );
-
+        const area = document.createElementNS(svgNamespace, "polygon");
         area.setAttribute("points", points);
         area.setAttribute("class", "radar-area");
-
         radarChart.appendChild(area);
 
-
         // Create rating points
-
         values.forEach((value, index) => {
-
             const angle = angleStep * index - Math.PI / 2;
             const distance = (radius * value) / 10;
+            const point = document.createElementNS(svgNamespace, "circle");
 
-            const point = document.createElementNS(
-                "http://www.w3.org/2000/svg",
-                "circle"
-            );
-
-            point.setAttribute(
-                "cx",
-                centerX + Math.cos(angle) * distance
-            );
-
-            point.setAttribute(
-                "cy",
-                centerY + Math.sin(angle) * distance
-            );
-
+            point.setAttribute("cx", centerX + Math.cos(angle) * distance);
+            point.setAttribute("cy", centerY + Math.sin(angle) * distance);
             point.setAttribute("r", "4");
             point.setAttribute("class", "radar-point");
-
             radarChart.appendChild(point);
-
         });
-
     }
 
 
@@ -272,13 +206,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     // ==================================
 
     function createRatingList(ratings) {
+        if (!ratingList) return;
 
         ratingList.innerHTML = "";
 
         Object.entries(ratings).forEach(([category, value]) => {
-
             const number = Number(value);
-
             const score = Number.isFinite(number)
                 ? Math.max(0, Math.min(10, number))
                 : 0;
@@ -296,26 +229,19 @@ document.addEventListener("DOMContentLoaded", async () => {
             ratingValue.className = "rating-value";
             ratingValue.textContent = `${score}/10`;
 
-            header.appendChild(categoryName);
-            header.appendChild(ratingValue);
+            header.append(categoryName, ratingValue);
 
             const track = document.createElement("div");
             track.className = "rating-track";
 
             const fill = document.createElement("div");
             fill.className = "rating-fill";
-
             fill.style.width = `${score * 10}%`;
 
             track.appendChild(fill);
-
-            item.appendChild(header);
-            item.appendChild(track);
-
+            item.append(header, track);
             ratingList.appendChild(item);
-
         });
-
     }
 
 
@@ -324,69 +250,81 @@ document.addEventListener("DOMContentLoaded", async () => {
     // ==================================
 
     function openGameModal(card) {
-
         const titleElement = card.querySelector(".game-details h3");
         const imageElement = card.querySelector(".cover img");
         const platformElement = card.querySelector(".game-details p");
 
-        if (!titleElement || !imageElement || !gameModal) {
+        if (!titleElement || !gameModal) {
             return;
         }
 
         const title = titleElement.textContent.trim();
-
-        const ranking = gameRankings[title] || defaultRanking;
-
-        const platform = platformElement
-            ? platformElement.textContent
-            : "Platform not specified";
-
-        // Game information
-
-        modalImage.src = imageElement.src;
-        modalImage.alt = title;
-
-        modalTitle.textContent = title;
-        modalPlatform.textContent = platform;
-
-        // Tier
-
-        const tier = ranking.tier || "Unranked";
-
-        modalTier.textContent = tier;
-
-        modalTier.className = "tier-badge";
-
-        const tierClass = {
-            S: "tier-s",
-            A: "tier-a",
-            B: "tier-b",
-            C: "tier-c",
-            D: "tier-d"
+        const gameData = gameRankings[title] || {};
+        const ranking = {
+            ...defaultRanking,
+            ...gameData,
+            ratings: gameData.ratings || defaultRanking.ratings
         };
 
-        modalTier.classList.add(
-            tierClass[tier.toUpperCase()] || "tier-unranked"
+        // Prefer the editor's JSON values, then fall back to the game card.
+        const imagePath = gameData.image || (imageElement ? imageElement.src : "");
+        const platform = gameData.platform || (
+            platformElement
+                ? platformElement.textContent.trim()
+                : "Platform not specified"
         );
 
-        // Review
+        // Game information
+        if (modalImage) {
+            if (imagePath) {
+                modalImage.src = imagePath;
+            }
+            modalImage.alt = title;
+        }
 
-        modalReview.textContent =
-            ranking.review || "No review has been written yet.";
+        if (modalTitle) {
+            modalTitle.textContent = title;
+        }
+
+        if (modalPlatform) {
+            modalPlatform.textContent = platform;
+        }
+
+        // Tier
+        if (modalTier) {
+            const tier = ranking.tier || "Unranked";
+            const normalizedTier = String(tier).toUpperCase();
+
+            modalTier.textContent = tier;
+            modalTier.className = "tier-badge";
+
+            const tierClass = {
+                S: "tier-s",
+                A: "tier-a",
+                B: "tier-b",
+                C: "tier-c",
+                D: "tier-d"
+            };
+
+            modalTier.classList.add(
+                tierClass[normalizedTier] || "tier-unranked"
+            );
+        }
+
+        // Review
+        if (modalReview) {
+            modalReview.textContent =
+                ranking.review || "No review has been written yet.";
+        }
 
         // Ratings
-
-        const ratings = ranking.ratings || defaultRanking.ratings;
-
-        createRadarChart(ratings);
-        createRatingList(ratings);
+        createRadarChart(ranking.ratings);
+        createRatingList(ranking.ratings);
 
         // Show modal
-
         if (!gameModal.open) {
             gameModal.showModal();
         }
-
     }
 
 
@@ -395,7 +333,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     // ==================================
 
     gameCards.forEach(card => {
-
         card.setAttribute("tabindex", "0");
         card.setAttribute("role", "button");
 
@@ -404,16 +341,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
 
         card.addEventListener("keydown", event => {
-
             if (event.key === "Enter" || event.key === " ") {
-
                 event.preventDefault();
                 openGameModal(card);
-
             }
-
         });
-
     });
 
 
@@ -422,19 +354,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     // ==================================
 
     if (gameModal && modalClose) {
-
         modalClose.addEventListener("click", () => {
             gameModal.close();
         });
 
         gameModal.addEventListener("click", event => {
-
             if (event.target === gameModal) {
                 gameModal.close();
             }
-
         });
-
     }
 
 });
